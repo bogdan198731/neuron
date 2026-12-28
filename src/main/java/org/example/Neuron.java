@@ -4,28 +4,31 @@ import lombok.Data;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 @Data
 public class Neuron {
-    List<Double> weights;
+    double[] weights;
     double bias;
     double output;
     double error;
+    private static final Random RANDOM = new Random(42);
 
-//    public Neuron(List<Double> weights) {
+
+    //    public Neuron(List<Double> weights) {
 //        this.weights = weights;
 //        bias = 0.0;
 //    }
     public Neuron (int weightsNumber) {
-        weights = new ArrayList<>();
+        weights = new double[weightsNumber];
         for(int j=0; j<weightsNumber; j++) {
-            weights.add(Math.random());
+            weights[j]=(RANDOM.nextGaussian() * Math.sqrt(2.0 / weightsNumber));
         }
         bias = 0.0;
        output = 0.0;
     }
 
-    public List<Double> getWeights() {
+    public double[] getWeights() {
         return weights;
     }
 

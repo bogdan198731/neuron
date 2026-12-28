@@ -13,11 +13,21 @@ public class Main {
     public static void main(String[] args) throws IOException {
 
 
-        String[][] trainData = CsvHelper.readCsv(TRAIN_FILE);
-        String[][] testData = CsvHelper.readCsv(TEST_FILE);
+        String[][] trainDataS = CsvHelper.readCsv(TRAIN_FILE);
+        String[][] testDataS = CsvHelper.readCsv(TEST_FILE);
 
-        printSummary("Train", trainData);
-        printSummary("Test", testData);
+        double[][] trainData =  new double[trainDataS.length][trainDataS[0].length];
+        double[][] testData =  new double[testDataS.length][testDataS[0].length];
+
+        for (int i = 1; i < trainDataS.length; i++) {
+            for (int j = 0; j < trainDataS[i].length; j++) {
+                trainData[i][j] = Double.parseDouble(trainDataS[i][j]);
+            }
+        }
+
+
+        printSummary("Train" , trainDataS);
+        printSummary("Test", testDataS);
 
         Neuron [] neuronHiddenLayer1 = new Neuron[128];
         for(int i=0; i<128; i++) {
@@ -30,13 +40,18 @@ public class Main {
         }
 
         Train train = new Train(neuron, neuronHiddenLayer1, trainData, testData, 0.1, 0.3);
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 40; i++) {
             train.step = (double) 1 /(i+4);
             train.step = 0.01;
             train.train();
             System.out.println("Training " + i + "  finished. Corect = " + (double)train.corect/600);
 
             train.corect = 0;
+        }
+        for (int i = 1; i < testDataS.length; i++) {
+            for (int j = 0; j < testDataS[i].length; j++) {
+                testData[i][j] = Double.parseDouble(testDataS[i][j]);
+            }
         }
         train.test();
     }

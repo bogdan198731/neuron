@@ -9,13 +9,13 @@ import java.util.List;
 public class Train {
     Neuron[] neuron = new Neuron[10];
     Neuron[] neuronHiddenLayer1;
-    String[][] trainData;
-    String[][] testData;
+    double[][] trainData;
+    double[][] testData;
     double step;
     double step2;
     int corect;
 
-    public Train(Neuron[] neuron, Neuron[] neuronHiddenLayer1, String[][] trainData, String[][] testData, double step, double step2) {
+    public Train(Neuron[] neuron, Neuron[] neuronHiddenLayer1, double[][] trainData, double[][] testData, double step, double step2) {
         this.neuron = neuron;
         this.neuronHiddenLayer1 = neuronHiddenLayer1;
         this.trainData = trainData;
@@ -26,24 +26,26 @@ public class Train {
     }
 
     public void train() {
+        System.out.println("Training...");
         for (int i = 1; i < trainData.length; i++) {
-            //  for (int i = 1; i < 5000; i++) {
+            //for (int i = 1; i < 5000; i++) {
             trainHidenLayer(i);
             trainNeuron();
-            validate(Integer.parseInt(trainData[i][0]), step, i);
+
+            validate((int) trainData[i][0], step, i);
         }
     }
 
     private List<Double> trainHidenLayer(int row) {
-        List<Double> list = new ArrayList<>();
+        double[] list = new double[neuronHiddenLayer1.length];
         double output = 0.0;
         for (int i = 0; i < 128; i++) {
             list = neuronHiddenLayer1[i].weights;
             for (int j = 1; j < trainData[row].length - 1; j++) {
-                output += (normalize(Double.parseDouble(trainData[row][j]), 255) * list.get(j));
+                output += (normalize(trainData[row][j], 255) * list[j - 1]);
             }
             output += (neuronHiddenLayer1[i].getBias());
-            neuronHiddenLayer1[i].setOutput(relu(output / 100));
+            neuronHiddenLayer1[i].setOutput(relu(output));
             output = 0.0;
         }
 
@@ -51,22 +53,22 @@ public class Train {
     }
 
     private List<Double> trainNeuron() {
-        List<Double> list = new ArrayList<>();
+        double[] list = new double[neuronHiddenLayer1.length];
         double output = 0.0;
         for (int i = 0; i < 10; i++) {
             list = neuron[i].weights;
             for (int j = 0; j < neuronHiddenLayer1.length; j++) {
-                output += ((neuronHiddenLayer1[j].getOutput() * list.get(j)));
+                output += ((neuronHiddenLayer1[j].getOutput() * list[j]));
             }
             output += (neuron[i].getBias());
-            neuron[i].setOutput(output / 10);
+            neuron[i].setOutput(output);
             output = 0.0;
         }
         return null;
     }
 
     private void validate(int actual, double step, int row) {
-
+        //    System.out.println("Validate, row = " + row);
         softmax();
 
         for (int i = 0; i < 10; i++) {
@@ -79,25 +81,27 @@ public class Train {
         // hyden layer
         for (int i = 0; i < 128; i++) {
             double error = 0;
-            for (int j = 0; j < neuronHiddenLayer1[i].weights.size(); j++) {
-                error = 0;
-                if (neuronHiddenLayer1[i].getOutput() > 0) {
-                    for (int k = 0; k < 10; k++) {
-                        if (k == actual) {
-                            error += (neuron[k].output - 1) * neuron[k].getWeights().get(i);
-                        } else {
-                            error += (neuron[k].output) * neuron[k].getWeights().get(i);
-                        }
+            error = 0;
+            if (neuronHiddenLayer1[i].getOutput() > 0) {
+                for (int k = 0; k < 10; k++) {
+                    if (k == actual) {
+                        error += (neuron[k].output - 1) * neuron[k].getWeights()[i];
+                    } else {
+                        error += (neuron[k].output) * neuron[k].getWeights()[i];
                     }
-                    neuronHiddenLayer1[i].getWeights().set(j, neuronHiddenLayer1[i].getWeights().get(j) - step * error * normalize(Double.parseDouble(trainData[row][j]), 255));
                 }
+                for (int j = 1; j < neuronHiddenLayer1[i].getWeights().length - 1; j++) {
+                    neuronHiddenLayer1[i].getWeights()[j-1] = ( neuronHiddenLayer1[i].getWeights()[j - 1]- step * error * normalize(trainData[row][j], 255));
+
+                }
+                neuronHiddenLayer1[i].setBias(neuronHiddenLayer1[i].getBias() - step * error);
             }
-            neuronHiddenLayer1[i].setBias(neuronHiddenLayer1[i].getBias() - step * neuronHiddenLayer1[i].getError());
+
         }
         //recalc neuron weights
         for (int i = 0; i < 10; i++) {
-            for (int j = 0; j < neuron[i].weights.size(); j++) {
-                neuron[i].getWeights().set(j, neuron[i].getWeights().get(j) - step * neuron[i].getError() * neuronHiddenLayer1[j].output);
+            for (int j = 0; j < neuron[i].weights.length; j++) {
+                neuron[i].getWeights()[j] = neuron[i].getWeights()[j] - step * neuron[i].getError() * neuronHiddenLayer1[j].output;
             }
             neuron[i].setBias(neuron[i].getBias() - step * neuron[i].getError());
         }
@@ -149,25 +153,25 @@ public class Train {
             testNeuron();
             softmax();
             System.out.println("Prezis " + getResult() + " actual " + testData[i][0]);
-            if (getResult() == new Integer(testData[i][0])) {
+            if (getResult() == (int) testData[i][0]) {
                 ok++;
             }
 
 
         }
-        System.out.println("OK procentaj = " + (double) (ok / testData.length * 100));
+        System.out.println("OK procentaj = " + ((double) ok / (double) testData.length * 100));
     }
 
     private List<Double> testHidenLayer(int row) {
-        List<Double> list = new ArrayList<>();
+        double[] list = new double[neuronHiddenLayer1.length];
         double output = 0.0;
         for (int i = 0; i < 128; i++) {
             list = neuronHiddenLayer1[i].weights;
             for (int j = 1; j < testData[row].length - 1; j++) {
-                output += (normalize(Double.parseDouble(testData[row][j]), 255) * list.get(j));
+                output += (normalize(testData[row][j], 255) * list[j - 1]);
             }
             output += (neuronHiddenLayer1[i].getBias());
-            neuronHiddenLayer1[i].setOutput(relu(output / 100));
+            neuronHiddenLayer1[i].setOutput(relu(output));
             output = 0.0;
         }
 
@@ -175,15 +179,15 @@ public class Train {
     }
 
     private List<Double> testNeuron() {
-        List<Double> list = new ArrayList<>();
+        double[] list = new double[neuronHiddenLayer1.length];
         double output = 0.0;
         for (int i = 0; i < 10; i++) {
             list = neuron[i].weights;
             for (int j = 0; j < neuronHiddenLayer1.length; j++) {
-                output += ((neuronHiddenLayer1[j].getOutput() * list.get(j)));
+                output += ((neuronHiddenLayer1[j].getOutput() * list[j]));
             }
             output += (neuron[i].getBias());
-            neuron[i].setOutput(output / 10);
+            neuron[i].setOutput(output);
             output = 0.0;
         }
         return null;
